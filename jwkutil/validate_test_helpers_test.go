@@ -4,12 +4,13 @@ import (
 	"crypto/ecdsa"
 	"crypto/ed25519"
 	"crypto/elliptic"
+	"crypto/mldsa"
 	"crypto/rand"
 	"crypto/rsa"
 	"testing"
 
-	"github.com/lestrrat-go/jwx/v3/jwa"
-	"github.com/lestrrat-go/jwx/v3/jwk"
+	"github.com/lestrrat-go/jwx/v4/jwa"
+	"github.com/lestrrat-go/jwx/v4/jwk"
 )
 
 func newRSAJWK(t *testing.T) jwk.Key {
@@ -20,9 +21,9 @@ func newRSAJWK(t *testing.T) jwk.Key {
 		t.Fatalf("rsa.GenerateKey(rand.Reader, 2048) error = %v", err)
 	}
 
-	key, err := jwk.Import(privRSA)
+	key, err := jwk.Import[jwk.Key](privRSA)
 	if err != nil {
-		t.Fatalf("jwk.Import(privRSA) error = %v", err)
+		t.Fatalf("jwk.Import[jwk.Key](privRSA) error = %v", err)
 	}
 
 	return key
@@ -36,9 +37,9 @@ func newECJWK(t *testing.T) jwk.Key {
 		t.Fatalf("ecdsa.GenerateKey(elliptic.P256(), rand.Reader) error = %v", err)
 	}
 
-	key, err := jwk.Import(privEC)
+	key, err := jwk.Import[jwk.Key](privEC)
 	if err != nil {
-		t.Fatalf("jwk.Import(privEC) error = %v", err)
+		t.Fatalf("jwk.Import[jwk.Key](privEC) error = %v", err)
 	}
 
 	return key
@@ -52,9 +53,25 @@ func newOKPJWK(t *testing.T) jwk.Key {
 		t.Fatalf("ed25519.GenerateKey(rand.Reader) error = %v", err)
 	}
 
-	key, err := jwk.Import(privOKP)
+	key, err := jwk.Import[jwk.Key](privOKP)
 	if err != nil {
-		t.Fatalf("jwk.Import(privOKP) error = %v", err)
+		t.Fatalf("jwk.Import[jwk.Key](privOKP) error = %v", err)
+	}
+
+	return key
+}
+
+func newAKPJWK(t *testing.T) jwk.Key {
+	t.Helper()
+
+	privMLDSA, err := mldsa.GenerateKey(mldsa.MLDSA65())
+	if err != nil {
+		t.Fatalf("mldsa.GenerateKey(mldsa.MLDSA65()) error = %v", err)
+	}
+
+	key, err := jwk.Import[jwk.Key](privMLDSA)
+	if err != nil {
+		t.Fatalf("jwk.Import[jwk.Key](privMLDSA) error = %v", err)
 	}
 
 	return key
@@ -69,9 +86,9 @@ func newOctetSeqJWK(t *testing.T) jwk.Key {
 		t.Fatalf("rand.Read(key) error = %v", err)
 	}
 
-	key, err := jwk.Import(payload)
+	key, err := jwk.Import[jwk.Key](payload)
 	if err != nil {
-		t.Fatalf("jwk.Import(payload) error = %v", err)
+		t.Fatalf("jwk.Import[jwk.Key](payload) error = %v", err)
 	}
 
 	return key

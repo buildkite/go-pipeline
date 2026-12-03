@@ -13,9 +13,9 @@ import (
 	"github.com/buildkite/go-pipeline"
 	"github.com/buildkite/go-pipeline/jwkutil"
 	"github.com/gowebpki/jcs"
-	"github.com/lestrrat-go/jwx/v3/jwa"
-	"github.com/lestrrat-go/jwx/v3/jwk"
-	"github.com/lestrrat-go/jwx/v3/jws"
+	"github.com/lestrrat-go/jwx/v4/jwa"
+	"github.com/lestrrat-go/jwx/v4/jwk"
+	"github.com/lestrrat-go/jwx/v4/jws"
 )
 
 // SignedFielder describes types that can be signed and have signatures
@@ -238,7 +238,14 @@ func Verify(ctx context.Context, s *pipeline.Signature, keySet any, sf SignedFie
 				alg = keyAlg
 			}
 		}
-		keyOpt = jws.WithKey(alg, keySet)
+		// jwx can't verify ML-DSA signatures with a crypto.Signer, only with
+		// its public key.
+		var verifyKey any = keySet
+		if isMLDSA(alg) {
+			verifyKey = keySet.Public()
+		}
+
+		keyOpt = jws.WithKey(alg, verifyKey)
 	default:
 		panic(fmt.Sprintf("unsupported key type: %T", keySet)) // should never happen
 	}
