@@ -78,7 +78,7 @@ func newSymmetricKeyPair(id string, key []byte, alg jwa.SignatureAlgorithm) (jwk
 }
 
 func newRSAKeyPair(id string, alg jwa.SignatureAlgorithm) (jwk.Set, jwk.Set, error) {
-	priv, err := rsa.GenerateKey(rand.Reader, 2048)
+	priv, err := rsa.GenerateKey(rand.Reader, 4096)
 	if err != nil {
 		return nil, nil, fmt.Errorf("failed to generate RSA private key: %s", err)
 	}
