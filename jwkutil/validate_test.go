@@ -3,8 +3,8 @@ package jwkutil
 import (
 	"testing"
 
-	"github.com/lestrrat-go/jwx/v3/jwa"
-	"github.com/lestrrat-go/jwx/v3/jwk"
+	"github.com/lestrrat-go/jwx/v4/jwa"
+	"github.com/lestrrat-go/jwx/v4/jwk"
 )
 
 func TestValidateJWKDisallows(t *testing.T) {
@@ -33,6 +33,7 @@ func TestValidateJWKDisallows(t *testing.T) {
 				globallyDisallowed,
 				ValidECAlgorithms,
 				ValidOKPAlgorithms,
+				ValidAKPAlgorithms,
 			),
 		},
 		{
@@ -44,6 +45,7 @@ func TestValidateJWKDisallows(t *testing.T) {
 				globallyDisallowed,
 				ValidRSAAlgorithms,
 				ValidOKPAlgorithms,
+				ValidAKPAlgorithms,
 			),
 		},
 		{
@@ -54,6 +56,18 @@ func TestValidateJWKDisallows(t *testing.T) {
 				globallyDisallowed,
 				ValidRSAAlgorithms,
 				ValidECAlgorithms,
+				ValidAKPAlgorithms,
+			),
+		},
+		{
+			name:        "AKP only allows ML-DSA-65 and ML-DSA-87",
+			key:         newAKPJWK(t),
+			allowedAlgs: ValidAKPAlgorithms,
+			disallowedAlgs: concat(
+				globallyDisallowed,
+				ValidRSAAlgorithms,
+				ValidECAlgorithms,
+				ValidOKPAlgorithms,
 			),
 		},
 	}

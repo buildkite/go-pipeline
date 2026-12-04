@@ -3,6 +3,7 @@ package signature
 import (
 	"crypto"
 	"crypto/ecdsa"
+	"crypto/mldsa"
 	"crypto/x509"
 	"encoding/pem"
 	"errors"
@@ -18,8 +19,8 @@ import (
 
 	"github.com/buildkite/go-pipeline"
 	"github.com/buildkite/go-pipeline/jwkutil"
-	"github.com/lestrrat-go/jwx/v3/jwa"
-	"github.com/lestrrat-go/jwx/v3/jwk"
+	"github.com/lestrrat-go/jwx/v4/jwa"
+	"github.com/lestrrat-go/jwx/v4/jwk"
 )
 
 const (
@@ -87,6 +88,14 @@ func TestSignVerify(t *testing.T) {
 		{
 			name: "ECDSA P-512",
 			alg:  jwa.ES512(),
+		},
+		{
+			name: "ML-DSA-65",
+			alg:  jwa.MLDSA65(),
+		},
+		{
+			name: "ML-DSA-87",
+			alg:  jwa.MLDSA87(),
 		},
 	}
 
@@ -173,11 +182,11 @@ func TestVerifyCryptoSignerWithJWKS(t *testing.T) {
 		t.Fatal(err)
 	}
 	jwkKey, _ := private.Key(0)
-	var priv ecdsa.PrivateKey
-	if err := jwk.Export(jwkKey, &priv); err != nil {
+	priv, err := jwk.Export[*ecdsa.PrivateKey](jwkKey)
+	if err != nil {
 		t.Fatal(err)
 	}
-	signer := identifiedSigner{testECDSASigner{privateKey: &priv, publickKey: &priv.PublicKey, alg: jwa.ES512()}}
+	signer := identifiedSigner{testECDSASigner{privateKey: priv, publickKey: &priv.PublicKey, alg: jwa.ES512()}}
 	fields := testFields{"command": "echo hello"}
 	sig, err := Sign(t.Context(), signer, fields)
 	if err != nil {
@@ -185,6 +194,77 @@ func TestVerifyCryptoSignerWithJWKS(t *testing.T) {
 	}
 	if err := Verify(t.Context(), sig, public, fields); err != nil {
 		t.Fatalf("verifying with the signer's public JWKS: %v", err)
+	}
+}
+
+// testMLDSASigner hides its key behind crypto.Signer, the way a KMS key does.
+type testMLDSASigner struct {
+	key *mldsa.PrivateKey
+	alg jwa.SignatureAlgorithm
+}
+
+func (s testMLDSASigner) Public() crypto.PublicKey { return s.key.PublicKey() }
+
+func (s testMLDSASigner) Sign(rand io.Reader, message []byte, opts crypto.SignerOpts) ([]byte, error) {
+	return s.key.Sign(rand, message, opts)
+}
+
+func (s testMLDSASigner) Algorithm() (jwa.KeyAlgorithm, bool) { return s.alg, true }
+
+func (testMLDSASigner) KeyID() string { return keyID }
+
+func TestSignVerifyMLDSACryptoSigner(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		alg    jwa.SignatureAlgorithm
+		params mldsa.Parameters
+	}{
+		{jwa.MLDSA65(), mldsa.MLDSA65()},
+		{jwa.MLDSA87(), mldsa.MLDSA87()},
+	} {
+		t.Run(tc.alg.String(), func(t *testing.T) {
+			t.Parallel()
+
+			key, err := mldsa.GenerateKey(tc.params)
+			if err != nil {
+				t.Fatalf("mldsa.GenerateKey(%v) error = %v", tc.params, err)
+			}
+			signer := testMLDSASigner{key: key, alg: tc.alg}
+
+			fields := testFields{"command": "echo hello"}
+			sig, err := Sign(t.Context(), signer, fields)
+			if err != nil {
+				t.Fatalf("Sign(ctx, signer, %v) error = %v", fields, err)
+			}
+			if sig.Algorithm != tc.alg.String() {
+				t.Errorf("Signature.Algorithm = %v, want %v", sig.Algorithm, tc.alg)
+			}
+
+			if err := Verify(t.Context(), sig, signer, fields); err != nil {
+				t.Errorf("Verify(ctx, %v, signer, %v) = %v", sig, fields, err)
+			}
+
+			pub, err := jwk.Import[jwk.Key](key.PublicKey())
+			if err != nil {
+				t.Fatalf("jwk.Import(public key) error = %v", err)
+			}
+			if err := pub.Set(jwk.KeyIDKey, keyID); err != nil {
+				t.Fatalf("pub.Set(%q, %q) error = %v", jwk.KeyIDKey, keyID, err)
+			}
+			set := jwk.NewSet()
+			if err := set.AddKey(pub); err != nil {
+				t.Fatalf("set.AddKey(pub) error = %v", err)
+			}
+			if err := Verify(t.Context(), sig, set, fields); err != nil {
+				t.Errorf("Verify(ctx, %v, public JWKS, %v) = %v", sig, fields, err)
+			}
+
+			tampered := testFields{"command": "echo pwned"}
+			if err := Verify(t.Context(), sig, signer, tampered); err == nil {
+				t.Errorf("Verify(ctx, %v, signer, %v) = nil, want an error", sig, tampered)
+			}
+		})
 	}
 }
 

@@ -4,12 +4,13 @@ import (
 	"crypto/ecdsa"
 	"crypto/ed25519"
 	"crypto/elliptic"
+	"crypto/mldsa"
 	"crypto/rand"
 	"crypto/rsa"
 	"fmt"
 
-	"github.com/lestrrat-go/jwx/v3/jwa"
-	"github.com/lestrrat-go/jwx/v3/jwk"
+	"github.com/lestrrat-go/jwx/v4/jwa"
+	"github.com/lestrrat-go/jwx/v4/jwk"
 )
 
 const symmetricKeyLength = 2048
@@ -36,6 +37,12 @@ func NewKeyPair(keyID string, alg jwa.SignatureAlgorithm) (jwk.Set, jwk.Set, err
 	case jwa.EdDSA():
 		return newEdwardsKeyPair(keyID, alg)
 
+	case jwa.MLDSA65():
+		return newMLDSAKeyPair(keyID, alg, mldsa.MLDSA65())
+
+	case jwa.MLDSA87():
+		return newMLDSAKeyPair(keyID, alg, mldsa.MLDSA87())
+
 	default:
 		return nil, nil, fmt.Errorf("unsupported algorithm: %s", alg)
 	}
@@ -48,7 +55,7 @@ func NewSymmetricKeyPairFromString(id, key string, alg jwa.SignatureAlgorithm) (
 }
 
 func newSymmetricKeyPair(id string, key []byte, alg jwa.SignatureAlgorithm) (jwk.Set, jwk.Set, error) {
-	skey, err := jwk.Import(key)
+	skey, err := jwk.Import[jwk.Key](key)
 	if err != nil {
 		return nil, nil, fmt.Errorf("failed to create symmetric key: %s", err)
 	}
@@ -98,8 +105,17 @@ func newEdwardsKeyPair(id string, alg jwa.SignatureAlgorithm) (jwk.Set, jwk.Set,
 	return newKeyPair(id, alg, priv)
 }
 
+func newMLDSAKeyPair(id string, alg jwa.SignatureAlgorithm, params mldsa.Parameters) (jwk.Set, jwk.Set, error) {
+	priv, err := mldsa.GenerateKey(params)
+	if err != nil {
+		return nil, nil, fmt.Errorf("failed to generate ML-DSA private key: %s", err)
+	}
+
+	return newKeyPair(id, alg, priv)
+}
+
 func newKeyPair(id string, alg jwa.SignatureAlgorithm, privKey any) (jwk.Set, jwk.Set, error) {
-	privJWK, err := jwk.Import(privKey)
+	privJWK, err := jwk.Import[jwk.Key](privKey)
 	if err != nil {
 		return nil, nil, fmt.Errorf("jwk.Import(%v) error = %v", privKey, err)
 	}

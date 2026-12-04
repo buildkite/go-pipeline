@@ -5,30 +5,34 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/lestrrat-go/jwx/v3/jwa"
-	"github.com/lestrrat-go/jwx/v3/jwk"
+	"github.com/lestrrat-go/jwx/v4/jwa"
+	"github.com/lestrrat-go/jwx/v4/jwk"
 )
 
 var (
 	ValidRSAAlgorithms = []jwa.SignatureAlgorithm{jwa.PS512()}
 	ValidECAlgorithms  = []jwa.SignatureAlgorithm{jwa.ES512()}
 	ValidOKPAlgorithms = []jwa.SignatureAlgorithm{jwa.EdDSA()}
+	ValidAKPAlgorithms = []jwa.SignatureAlgorithm{jwa.MLDSA65(), jwa.MLDSA87()}
 
 	ValidSigningAlgorithms = concat(
 		ValidRSAAlgorithms,
 		ValidECAlgorithms,
 		ValidOKPAlgorithms,
+		ValidAKPAlgorithms,
 	)
 
 	ValidAlgsForKeyType = map[jwa.KeyType][]jwa.SignatureAlgorithm{
 		jwa.RSA(): {jwa.PS512()},
 		jwa.EC():  {jwa.ES512()},
 		jwa.OKP(): {jwa.EdDSA()},
+		jwa.AKP(): ValidAKPAlgorithms,
 	}
 
 	UnsupportedAlgorithms = []jwa.SignatureAlgorithm{
 		jwa.HS256(), jwa.HS384(), jwa.HS512(), // We don't support HMAC-SHA (HS*) because we don't like symmetric signature algorithms for the job signing use case
 		jwa.RS256(), jwa.RS384(), jwa.RS512(), // We don't support RSA-PKCS1v1.5 (RS*) because it's arguably less secure than RSA-PSS
+		jwa.MLDSA44(), // We don't support ML-DSA-44 because it only targets NIST security level 2
 	}
 )
 
@@ -63,7 +67,7 @@ func Validate(key jwk.Key) error {
 		return fmt.Errorf("%w: %q", ErrUnsupportedSigningAlgorithm, signingAlg)
 	}
 
-	validKeyTypes := []jwa.KeyType{jwa.RSA(), jwa.EC(), jwa.OctetSeq(), jwa.OKP()}
+	validKeyTypes := []jwa.KeyType{jwa.RSA(), jwa.EC(), jwa.OctetSeq(), jwa.OKP(), jwa.AKP()}
 	if !slices.Contains(validKeyTypes, key.KeyType()) {
 		return fmt.Errorf(
 			"%w: %q. Key type must be one of %q",
