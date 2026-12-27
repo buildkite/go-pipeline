@@ -80,6 +80,12 @@ func decodeYAML(seen map[*yaml.Node]bool, budget *yamlDecodeBudget, n *yaml.Node
 
 	switch n.Kind {
 	case yaml.ScalarNode:
+		// yaml.v3 decodes dates and timestamps into time.Time, which loses how they
+		// were written (2026-01-01 becomes 2026-01-01T00:00:00Z). YAML 1.2 and
+		// JSON have no timestamp type, so keep the string.
+		if n.ShortTag() == "!!timestamp" {
+			return n.Value, nil
+		}
 		// If we need to parse more kinds of scalar, e.g. !!bool NO, or base-60
 		// integers, this is where we would swap out n.Decode.
 		var v any
