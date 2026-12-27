@@ -7,7 +7,6 @@ import (
 	"io"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/buildkite/go-pipeline/internal/env"
 	"github.com/buildkite/go-pipeline/ordered"
@@ -1567,16 +1566,12 @@ func TestParserHandlesDates(t *testing.T) {
 		t.Fatalf("Parse(input) error = %v", err)
 	}
 
-	llamatime, err := time.Parse(time.RFC3339, timestamp)
-	if err != nil {
-		t.Fatalf("time.Parse(time.RFC3339, %q) error = %v", timestamp, err)
-	}
 	want := &Pipeline{
 		Steps: Steps{
 			&TriggerStep{
 				Contents: map[string]any{
 					"trigger": "hello",
-					"llamas":  llamatime,
+					"llamas":  timestamp,
 				},
 			},
 		},
@@ -1607,11 +1602,65 @@ func TestParserHandlesDates(t *testing.T) {
 	}
 
 	wantYAML := `steps:
-    - llamas: 2002-08-15T17:18:23.18-06:00
+    - llamas: "2002-08-15T17:18:23.18-06:00"
       trigger: hello
 `
 	if diff := cmp.Diff(string(gotYAML), wantYAML); diff != "" {
 		t.Errorf("marshalled YAML diff (-got +want):\n%s", diff)
+	}
+}
+
+func TestParserKeepsDatesAsWritten(t *testing.T) {
+	input := strings.NewReader(`env:
+  DATE: 2026-01-01
+  DATE_TIME: 2026-01-01 10:30:00
+steps:
+  - command: echo
+    label: 2026-01-01
+    env:
+      DATE: 2026-01-01
+    matrix:
+      - 2026-01-01
+    plugins:
+      - example#v1.0.0:
+          Version: 2012-10-17
+`)
+	got, err := Parse(input)
+	if err != nil {
+		t.Fatalf("Parse(input) error = %v", err)
+	}
+
+	gotJSON, err := json.MarshalIndent(got, "", "  ")
+	if err != nil {
+		t.Fatalf(`json.MarshalIndent(got, "", "  ") error = %v`, err)
+	}
+	const wantJSON = `{
+  "env": {
+    "DATE": "2026-01-01",
+    "DATE_TIME": "2026-01-01 10:30:00"
+  },
+  "steps": [
+    {
+      "command": "echo",
+      "env": {
+        "DATE": "2026-01-01"
+      },
+      "label": "2026-01-01",
+      "matrix": [
+        "2026-01-01"
+      ],
+      "plugins": [
+        {
+          "github.com/buildkite-plugins/example-buildkite-plugin#v1.0.0": {
+            "Version": "2012-10-17"
+          }
+        }
+      ]
+    }
+  ]
+}`
+	if diff := cmp.Diff(string(gotJSON), wantJSON); diff != "" {
+		t.Errorf("marshalled JSON diff (-got +want):\n%s", diff)
 	}
 }
 
