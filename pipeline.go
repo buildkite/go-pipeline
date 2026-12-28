@@ -69,8 +69,8 @@ func (p *Pipeline) UnmarshalOrdered(o any) error {
 }
 
 // InterpolationEnv contains environment variables that may be interpolated into
-// a pipeline. Users may define an equivalence between environment variable name, for example
-// the environment variable names may case-insensitive.
+// a pipeline. Users may define an equivalence between environment variable names, for example
+// the environment variable names may be case-insensitive.
 type InterpolationEnv interface {
 	Get(name string) (string, bool)
 	Set(name string, value string)

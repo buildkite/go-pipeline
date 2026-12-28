@@ -17,7 +17,7 @@ func CaseSensitive(actuallyCaseSensitive bool) Options {
 	}
 }
 
-// FromMap is an option that sets the Env to have the key-values pairs from the `source` map.
+// FromMap is an option that sets the Env to have the key-value pairs from the `source` map.
 // The key-value pair will be inserted with the case sensitivity of the Env, which by default is
 // case-insensitive on Windows and case-sensitive on other platforms.
 // Note that random map iteration will cause the result to be non-deterministic if there are
@@ -42,7 +42,7 @@ type Env struct {
 	caseInsensitive bool
 }
 
-// New return a new `Env`. By default, it is case-insensitive on Windows and case-sensitive on
+// New returns a new `Env`. By default, it is case-insensitive on Windows and case-sensitive on
 // other platforms. See `Options` for available options.
 func New(opts ...Options) *Env {
 	e := &Env{

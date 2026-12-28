@@ -7,7 +7,7 @@ import (
 )
 
 // DecodeYAML recursively unmarshals n into a generic type (any, []any, or
-// *Map[string, any]) depending on the kind of n. Where yaml.v3 typically infer
+// *Map[string, any]) depending on the kind of n. Where yaml.v3 typically infers
 // map[string]any for unmarshaling mappings into any, DecodeYAML chooses
 // *Map[string, any] instead.
 func DecodeYAML(n *yaml.Node) (any, error) {
