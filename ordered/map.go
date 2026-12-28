@@ -41,7 +41,7 @@ func NewMap[K comparable, V any](cap int) *Map[K, V] {
 	}
 }
 
-// MapFromItems creates an Map with some items.
+// MapFromItems creates a Map with some items.
 func MapFromItems[K comparable, V any](ps ...Tuple[K, V]) *Map[K, V] {
 	m := NewMap[K, V](len(ps))
 	for _, p := range ps {
@@ -207,7 +207,7 @@ func ToMapRecursive(src any) any {
 
 // Equal reports if the two maps are equal (they contain the same items in the
 // same order). Keys are compared directly; values are compared using go-cmp
-// (provided with Equal[string, any] and Equal[string, string] as a comparers).
+// (provided with Equal[string, any] and Equal[string, string] as comparers).
 func Equal[K comparable, V any](a, b *Map[K, V]) bool {
 	if a == nil || b == nil {
 		return a == b
@@ -363,7 +363,7 @@ func (m *Map[K, V]) MarshalYAML() (any, error) {
 	return n, nil
 }
 
-// UnmarshalJSON unmarshals to JSON. It only supports K = string.
+// UnmarshalJSON unmarshals from JSON. It only supports K = string.
 // This is yaml.Unmarshal in a trenchcoat (YAML is a superset of JSON).
 func (m *Map[K, V]) UnmarshalJSON(b []byte) error {
 	return yaml.Unmarshal(b, m)
